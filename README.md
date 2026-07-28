@@ -2,7 +2,7 @@
 
 Ein Data-Science-Projekt zur Marktsegmentierung von 21.436 Hausverkäufen im King County (USA) mittels unüberwachtem maschinellem Lernen, umgesetzt entlang des CRISP-DM-Prozessmodells.  
 
-![Cluster-Ergebnis: k=3 vs. k=5](M5_v2/images/folie11_k3_vs_k5.png)  
+![Cluster-Ergebnis: k=3 vs. k=5](Meilenstein 5 (Evaluation))  
 
 ## Projektziel  
 
@@ -17,7 +17,7 @@ Drei Clustering-Verfahren (K-Means, GMM, HDBSCAN, ergänzend Ward) wurden auf ei
 - **Die 5 Segmente:** Groß mit mittlerem Preisniveau · Kompakt, hochpreisig, älterer Bestand · Kompakt und günstig · Mittelgroß mit Aussicht · Mittelgroß, günstig, Top-Zustand  
 - **Hypothesentest:** „Mehr Fläche = höherer Preis" ist teilweise bestätigt (Korrelation ρ = 0,644) — Fläche ist ein zentraler, aber nicht der einzige Preistreiber  
 
-Alle Ergebnisse sind mit festem Seed (42) reproduzierbar. Der vollständige Ergebnis-Walkthrough mit allen Diagrammen steht in [`Meilenstein 5 (Evaluation)/Finale_Abgabe.md`](Meilenstein 5 (Evaluation)/Finale_Abgabe.md).  
+Alle Ergebnisse sind mit festem Seed (42) reproduzierbar. Der vollständige Ergebnis-Walkthrough mit allen Diagrammen steht in [`Meilenstein 5 (Evaluation)/Finale_Abgabe.md`].  
 
 ## Methodik  
 
