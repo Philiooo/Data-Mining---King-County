@@ -17,7 +17,7 @@ Drei Clustering-Verfahren (K-Means, GMM, HDBSCAN, ergänzend Ward) wurden auf ei
 - **Die 5 Segmente:** Groß mit mittlerem Preisniveau · Kompakt, hochpreisig, älterer Bestand · Kompakt und günstig · Mittelgroß mit Aussicht · Mittelgroß, günstig, Top-Zustand  
 - **Hypothesentest:** „Mehr Fläche = höherer Preis" ist teilweise bestätigt (Korrelation ρ = 0,644) — Fläche ist ein zentraler, aber nicht der einzige Preistreiber  
 
-Alle Ergebnisse sind mit festem Seed (42) reproduzierbar. Der vollständige Ergebnis-Walkthrough mit allen Diagrammen steht in [`Meilenstein 5 (Evaluation)/README.md`](M5_v2/README.md).  
+Alle Ergebnisse sind mit festem Seed (42) reproduzierbar. Der vollständige Ergebnis-Walkthrough mit allen Diagrammen steht in [`Meilenstein 5 (Evaluation)/Finale_Abgabe.md`](Meilenstein 5 (Evaluation)/Finale_Abgabe.md).  
 
 ## Methodik  
 
