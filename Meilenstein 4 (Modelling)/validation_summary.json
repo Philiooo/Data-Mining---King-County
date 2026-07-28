@@ -1,0 +1,283 @@
+{
+  "n_rows": 21436,
+  "feature_sets": {
+    "A": [
+      "log_sqft_living_z",
+      "grade_z",
+      "price_per_sqft_z"
+    ],
+    "A_plus": [
+      "log_sqft_living_z",
+      "grade_z",
+      "price_per_sqft_z",
+      "house_age_z",
+      "bathrooms_z",
+      "condition_z",
+      "view_z"
+    ]
+  },
+  "hdbscan_sensitivitaet": [
+    {
+      "set": "A",
+      "min_cluster_size_pct": 1.0,
+      "n_clusters": 5,
+      "noise_pct": 9.8
+    },
+    {
+      "set": "A",
+      "min_cluster_size_pct": 2.0,
+      "n_clusters": 5,
+      "noise_pct": 16.5
+    },
+    {
+      "set": "A",
+      "min_cluster_size_pct": 4.0,
+      "n_clusters": 3,
+      "noise_pct": 31.8
+    },
+    {
+      "set": "A_plus",
+      "min_cluster_size_pct": 1.0,
+      "n_clusters": 3,
+      "noise_pct": 19.5
+    },
+    {
+      "set": "A_plus",
+      "min_cluster_size_pct": 2.0,
+      "n_clusters": 2,
+      "noise_pct": 29.6
+    },
+    {
+      "set": "A_plus",
+      "min_cluster_size_pct": 4.0,
+      "n_clusters": 2,
+      "noise_pct": 40.6
+    }
+  ],
+  "aggregation": {
+    "A": {
+      "votes": {
+        "elbow": null,
+        "silhouette": 2,
+        "davies_bouldin": 5,
+        "dendrogramm": 2,
+        "gmm_bic": null,
+        "hdbscan": 5
+      },
+      "converged": true,
+      "k_opt": 2,
+      "region": [
+        2,
+        5
+      ],
+      "share": 0.5,
+      "abstentions": [
+        "elbow",
+        "gmm_bic"
+      ],
+      "quality": {
+        "2": {
+          "neg_share": 0.003,
+          "mini_cluster": false
+        },
+        "5": {
+          "neg_share": 0.0297,
+          "mini_cluster": false
+        }
+      }
+    },
+    "A_plus": {
+      "votes": {
+        "elbow": null,
+        "silhouette": 3,
+        "davies_bouldin": 3,
+        "dendrogramm": 2,
+        "gmm_bic": 9,
+        "hdbscan": 2
+      },
+      "converged": true,
+      "k_opt": 2,
+      "region": [
+        2,
+        3
+      ],
+      "share": 0.8,
+      "abstentions": [
+        "elbow"
+      ],
+      "quality": {
+        "2": {
+          "neg_share": 0.0102,
+          "mini_cluster": false
+        },
+        "3": {
+          "neg_share": 0.0513,
+          "mini_cluster": false
+        }
+      }
+    }
+  },
+  "set_choice": {
+    "chosen": "A",
+    "regel": "Regel 5b: höherer Silhouette-Score am Optimum",
+    "sil_A": 0.335,
+    "sil_A_plus": 0.257
+  },
+  "k_candidates": [
+    2,
+    5
+  ],
+  "evaluation": [
+    {
+      "Modell": "K-Means k=2",
+      "Silhouette": 0.335,
+      "Davies-Bouldin": 1.142,
+      "Cluster": 2,
+      "Noise %": 0.0
+    },
+    {
+      "Modell": "GMM k=2",
+      "Silhouette": 0.347,
+      "Davies-Bouldin": 1.13,
+      "Cluster": 2,
+      "Noise %": 0.0
+    },
+    {
+      "Modell": "Ward k=2",
+      "Silhouette": 0.383,
+      "Davies-Bouldin": 1.006,
+      "Cluster": 2,
+      "Noise %": 0.0
+    },
+    {
+      "Modell": "K-Means k=5",
+      "Silhouette": 0.288,
+      "Davies-Bouldin": 1.007,
+      "Cluster": 5,
+      "Noise %": 0.0
+    },
+    {
+      "Modell": "GMM k=5",
+      "Silhouette": 0.168,
+      "Davies-Bouldin": 2.066,
+      "Cluster": 5,
+      "Noise %": 0.0
+    },
+    {
+      "Modell": "Ward k=5",
+      "Silhouette": 0.272,
+      "Davies-Bouldin": 1.032,
+      "Cluster": 5,
+      "Noise %": 0.0
+    },
+    {
+      "Modell": "HDBSCAN (nativ)",
+      "Silhouette": 0.19,
+      "Davies-Bouldin": 1.401,
+      "Cluster": 5,
+      "Noise %": 16.5
+    }
+  ],
+  "raeumlich": {
+    "n_clusters": 4,
+    "noise_pct": 71.9
+  },
+  "phase2": {
+    "algo": "K-Means k=5",
+    "k": 5,
+    "profile": [
+      {
+        "cluster": 1,
+        "sqft_living": 1040.0,
+        "price": 445000.0,
+        "log_price": 5.65,
+        "grade": 7.0,
+        "price_per_sqft": 423.3,
+        "n": 1979,
+        "name": "Kompakt · mittleres Preisniveau"
+      },
+      {
+        "cluster": 3,
+        "sqft_living": 1390.0,
+        "price": 285000.0,
+        "log_price": 5.45,
+        "grade": 7.0,
+        "price_per_sqft": 213.74,
+        "n": 5574,
+        "name": "Kompakt · günstig"
+      },
+      {
+        "cluster": 2,
+        "sqft_living": 1840.0,
+        "price": 599950.0,
+        "log_price": 5.78,
+        "grade": 8.0,
+        "price_per_sqft": 328.12,
+        "n": 4093,
+        "name": "Mittelgroß · hochpreisig"
+      },
+      {
+        "cluster": 0,
+        "sqft_living": 2300.0,
+        "price": 415000.0,
+        "log_price": 5.62,
+        "grade": 8.0,
+        "price_per_sqft": 177.11,
+        "n": 6332,
+        "name": "Groß · günstig"
+      },
+      {
+        "cluster": 4,
+        "sqft_living": 3290.0,
+        "price": 856250.0,
+        "log_price": 5.93,
+        "grade": 9.0,
+        "price_per_sqft": 266.61,
+        "n": 3458,
+        "name": "Groß · hochpreisig"
+      }
+    ],
+    "monotonie": {
+      "sqft_price": 0.5,
+      "sqft_grade": 0.949
+    },
+    "musterbrecher": [
+      0,
+      1
+    ],
+    "korrelation_global": {
+      "sqft_price": 0.644,
+      "sqft_grade": 0.716,
+      "grade_price": 0.656
+    },
+    "korrelation_je_cluster": {
+      "0": {
+        "sqft_price": 0.591,
+        "sqft_grade": 0.258,
+        "grade_price": 0.226
+      },
+      "1": {
+        "sqft_price": 0.776,
+        "sqft_grade": 0.49,
+        "grade_price": 0.451
+      },
+      "2": {
+        "sqft_price": 0.794,
+        "sqft_grade": 0.115,
+        "grade_price": 0.139
+      },
+      "3": {
+        "sqft_price": 0.529,
+        "sqft_grade": 0.284,
+        "grade_price": 0.283
+      },
+      "4": {
+        "sqft_price": 0.561,
+        "sqft_grade": 0.487,
+        "grade_price": 0.463
+      }
+    },
+    "entscheidung_text": "FACHLICHE ENTSCHEIDUNG (Phase 2, gekennzeichnet): Das metrische Optimum aus Phase 1 ist k=2 (GMM k=2, Sil 0.347) — eine Aufteilung, aus der sich für die H2-Spiegelung und das Marketing kaum Differenzierung gewinnen lässt (M4-Feedback der Dozentin, ../M5/Feedback_M4.md: '2 ist halt ein bisschen wenig. Da kann man auch businessmäßig wirklich gar nichts rausholen.'). Wir wählen daher den in Phase 1 mitberichteten Zweitplatzierten: K-Means k=5 (Sil 0.288). Die Metriken erzwingen diese Wahl nicht — sie ist fachlich begründet, wird offen ausgewiesen, und die k=2-Lösung bleibt vollständig dokumentiert.",
+    "fazit_text": "=== FAZIT ZU H2 (dreistufig, Feedback-Forderung) ===\nSICHER SAGBAR:\n  - Global korrelieren Fläche↔Preis (ρ=0.644) und Fläche↔Grade (ρ=0.716) — die Richtung von H2 stimmt.\n  - Es existieren musterbrechende Cluster [0, 1]: Segmente, in denen Fläche, Preis und Qualität NICHT gemeinsam steigen — H2 gilt nicht überall.\nEHER SPEKULATIV:\n  - Ursachen der Abweichungen (z. B. Lageprämie) — Lage ist kein Feature des gewählten Sets; die räumliche Ergänzung unten gibt nur Indizien.\nMIT DIESEN DATEN NICHT PRÜFBAR:\n  - Kausalität (treibt Fläche den Preis?) und Nachfrageseite. Nötig wären: Käufersegment-Daten, Renovierungshistorie mit Kosten, Mikrolage-Merkmale (Schulen, ÖPNV) — Empfehlung für die nächste Datenerhebung."
+  }
+}
