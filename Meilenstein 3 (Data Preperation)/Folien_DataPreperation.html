@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>King County Housing — Data Preparation | M3</title>
+
+<!-- Fonts: Fraunces (editorial display serif w/ optical sizing) + JetBrains Mono (technical/blueprint annotation feel) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+
+<style>
+/* ===========================================
+   THEME — "Bauplan" (Blueprint / Architectural Draft)
+   King County builds houses; we draft the data like an architect
+   drafts a building — precise lines, annotated measurements, warm
+   accent ink for the things that matter most.
+   Change these custom properties to retheme the whole deck.
+   =========================================== */
+:root {
+    --bg-primary:   #0d2235;   /* deep blueprint navy */
+    --bg-secondary: #16344c;   /* lighter navy panel */
+    --bg-card:      #1c3f5b;   /* card surface */
+    --paper:        #f4efe4;   /* warm drafting paper — frames for chart images */
+    --ink:          #eef3f2;   /* primary text — "white ink" on blueprint */
+    --ink-soft:     #93b2c4;   /* secondary text — faded pencil */
+    --line:         rgba(111, 214, 217, 0.18);  /* grid / hairlines */
+    --accent:       #6fd6d9;   /* cyan — blueprint linework */
+    --accent-warm:  #e0875a;   /* rust/terracotta — King County brick, "pay attention" ink */
+
+    --font-display: 'Fraunces', Georgia, serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+    /* Typography — clamp() only, never fixed sizes */
+    --title-size: clamp(2.2rem, 7.5vw, 5.5rem);
+    --h2-size: clamp(1.4rem, 4vw, 2.7rem);
+    --h3-size: clamp(1rem, 2.2vw, 1.5rem);
+    --body-size: clamp(0.8rem, 1.6vw, 1.15rem);
+    --small-size: clamp(0.62rem, 1.05vw, 0.85rem);
+    --kicker-size: clamp(0.6rem, 1.1vw, 0.8rem);
+    --stat-size: clamp(1.6rem, 5vw, 3.4rem);
+
+    --slide-padding: clamp(1.25rem, 5vw, 5rem);
+    --content-gap: clamp(0.6rem, 2vw, 1.6rem);
+    --element-gap: clamp(0.3rem, 1vw, 0.85rem);
+
+    --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+    --duration-normal: 0.7s;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font-mono);
+    background: var(--bg-primary);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ===========================================
+   VIEWPORT FITTING: MANDATORY BASE STYLES
+   (full contents of viewport-base.css)
+   =========================================== */
+html, body { height: 100%; overflow-x: hidden; }
+html { scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+.slide {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.slide-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    max-height: 100%;
+    overflow: hidden;
+    padding: var(--slide-padding);
+}
+.card, .container, .content-box {
+    max-width: min(90vw, 1000px);
+    max-height: min(80vh, 700px);
+}
+.feature-list, .bullet-list { gap: clamp(0.4rem, 1vh, 1rem); }
+.feature-list li, .bullet-list li { font-size: var(--body-size); line-height: 1.4; }
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: clamp(0.5rem, 1.5vw, 1rem);
+}
+img, .image-container { max-width: 100%; max-height: min(50vh, 400px); object-fit: contain; }
+
+@media (max-height: 700px) {
+    :root {
+        --slide-padding: clamp(0.75rem, 3vw, 2rem);
+        --content-gap: clamp(0.4rem, 1.5vw, 1rem);
+        --title-size: clamp(1.6rem, 6vw, 3.4rem);
+        --h2-size: clamp(1.1rem, 3.2vw, 2rem);
+        --stat-size: clamp(1.3rem, 4vw, 2.4rem);
+    }
+}
+@media (max-height: 600px) {
+    :root {
+        --slide-padding: clamp(0.5rem, 2.5vw, 1.5rem);
+        --content-gap: clamp(0.3rem, 1vw, 0.75rem);
+        --title-size: clamp(1.2rem, 5vw, 2.4rem);
+        --body-size: clamp(0.7rem, 1.2vw, 0.95rem);
+    }
+    .nav-dots, .keyboard-hint, .decorative { display: none; }
+}
+@media (max-height: 500px) {
+    :root {
+        --slide-padding: clamp(0.4rem, 2vw, 1rem);
+        --title-size: clamp(1rem, 4vw, 1.6rem);
+        --h2-size: clamp(0.9rem, 2.8vw, 1.3rem);
+        --body-size: clamp(0.65rem, 1vw, 0.85rem);
+    }
+}
+@media (max-width: 600px) {
+    :root { --title-size: clamp(1.6rem, 8vw, 2.6rem); }
+    .grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+    }
+    html { scroll-behavior: auto; }
+}
+
+/* ===========================================
+   BLUEPRINT GRID BACKGROUND
+   Faint drafting-paper grid on every slide, slightly different
+   density per slide via .grid-fine to avoid visual monotony
+   =========================================== */
+.slide::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 64px 64px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+}
+.slide.grid-fine::before { background-size: 32px 32px; opacity: 0.35; }
+/* Radial vignette for depth so text stays legible over the grid */
+.slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 90% 70% at 50% 45%, transparent 0%, rgba(13, 34, 53, 0.55) 100%);
+    pointer-events: none;
+    z-index: 0;
+}
+.slide-content, .corner-mark, .slide-kicker, .slide-index { position: relative; z-index: 1; }
+
+/* ===========================================
+   CORNER MEASUREMENT MARKS
+   Small architectural-drawing crop marks, repeated per slide
+   =========================================== */
+.corner-mark {
+    position: absolute;
+    width: clamp(14px, 2.4vw, 26px);
+    height: clamp(14px, 2.4vw, 26px);
+    border: 1.5px solid var(--accent);
+    opacity: 0.45;
+}
+.corner-mark.tl { top: clamp(0.8rem, 2.5vw, 2rem); left: clamp(0.8rem, 2.5vw, 2rem); border-right: none; border-bottom: none; }
+.corner-mark.br { bottom: clamp(0.8rem, 2.5vw, 2rem); right: clamp(0.8rem, 2.5vw, 2rem); border-left: none; border-top: none; }
+
+.slide-index {
+    position: absolute;
+    top: clamp(0.9rem, 2.6vw, 2.1rem);
+    right: clamp(1rem, 3vw, 2.4rem);
+    font-size: var(--small-size);
+    color: var(--ink-soft);
+    letter-spacing: 0.12em;
+}
+.slide-index span { color: var(--accent); }
+
+.slide-kicker {
+    position: absolute;
+    top: clamp(0.9rem, 2.6vw, 2.1rem);
+    left: clamp(1rem, 3vw, 2.4rem);
+    font-size: var(--kicker-size);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+}
+
+/* ===========================================
+   TYPOGRAPHY
+   =========================================== */
+h1, h2, h3 { font-family: var(--font-display); font-weight: 500; letter-spacing: -0.01em; }
+h1 { font-size: var(--title-size); line-height: 1.05; }
+h2 { font-size: var(--h2-size); line-height: 1.12; }
+h3 { font-size: var(--h3-size); font-weight: 600; }
+.eyebrow {
+    font-family: var(--font-mono);
+    font-size: var(--kicker-size);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: var(--element-gap);
+}
+.lede { font-size: var(--body-size); color: var(--ink-soft); line-height: 1.55; max-width: 60ch; }
+.mono-accent { font-family: var(--font-mono); color: var(--accent-warm); font-weight: 700; }
+em.term { font-style: italic; font-family: var(--font-display); color: var(--accent); font-weight: 500; }
+
+/* ===========================================
+   REVEAL ANIMATIONS — staggered fade + rise
+   =========================================== */
+.reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity var(--duration-normal) var(--ease-out-expo),
+                transform var(--duration-normal) var(--ease-out-expo);
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.reveal:nth-child(1) { transition-delay: 0.05s; }
+.reveal:nth-child(2) { transition-delay: 0.16s; }
+.reveal:nth-child(3) { transition-delay: 0.27s; }
+.reveal:nth-child(4) { transition-delay: 0.38s; }
+.reveal:nth-child(5) { transition-delay: 0.49s; }
+.reveal:nth-child(6) { transition-delay: 0.6s; }
+
+/* Staggered children inside grids / lists get their own delay ladder */
+.stagger > * { opacity: 0; transform: translateY(20px); transition: opacity 0.6s var(--ease-out-expo), transform 0.6s var(--ease-out-expo); }
+.slide.visible .stagger > *:nth-child(1) { transition-delay: 0.2s; }
+.slide.visible .stagger > *:nth-child(2) { transition-delay: 0.3s; }
+.slide.visible .stagger > *:nth-child(3) { transition-delay: 0.4s; }
+.slide.visible .stagger > *:nth-child(4) { transition-delay: 0.5s; }
+.slide.visible .stagger > *:nth-child(5) { transition-delay: 0.6s; }
+.slide.visible .stagger > *:nth-child(6) { transition-delay: 0.7s; }
+.slide.visible .stagger > * { opacity: 1; transform: translateY(0); }
+
+/* ===========================================
+   TITLE SLIDE — animated blueprint house line-drawing
+   =========================================== */
+.title-slide .slide-content { align-items: center; text-align: center; gap: var(--content-gap); }
+.title-slide h1 { color: var(--ink); }
+.title-slide h1 .accent-word { color: var(--accent); font-style: italic; }
+.title-house {
+    width: clamp(140px, 22vw, 260px);
+    height: auto;
+    margin-bottom: clamp(0.5rem, 2vh, 1.2rem);
+}
+.title-house path {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 620;
+    stroke-dashoffset: 620;
+}
+.slide.visible .title-house path { animation: draw-house 2.6s var(--ease-out-expo) 0.3s forwards; }
+@keyframes draw-house { to { stroke-dashoffset: 0; } }
+
+.title-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(0.6rem, 2vw, 1.6rem);
+    font-size: var(--small-size);
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+}
+.title-meta .pipe { color: var(--accent); opacity: 0.5; }
+.title-tagline {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: var(--h3-size);
+    color: var(--ink-soft);
+    margin-top: clamp(0.3rem, 1.5vh, 0.6rem);
+}
+
+/* ===========================================
+   GENERIC CONTENT SLIDE LAYOUT
+   =========================================== */
+.content-slide .slide-content { gap: var(--content-gap); max-width: min(94vw, 1180px); margin: 0 auto; width: 100%; }
+.content-slide h2 { color: var(--ink); }
+.content-slide h2 .hl { color: var(--accent-warm); font-style: italic; }
+
+/* ===========================================
+   HYPOTHESIS / READINESS TABLES
+   Architectural-spec-sheet styling: hairline rows, mono labels
+   =========================================== */
+.spec-table { display: flex; flex-direction: column; border-top: 1px solid var(--line); margin-top: var(--element-gap); }
+.spec-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.85fr) minmax(0, 1.5fr);
+    gap: clamp(0.6rem, 2vw, 1.6rem);
+    padding: clamp(0.5rem, 1.6vh, 1rem) 0;
+    border-bottom: 1px solid var(--line);
+    align-items: start;
+}
+.spec-row .tag {
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    font-weight: 700;
+}
+.spec-row .label { font-family: var(--font-display); font-size: var(--h3-size); color: var(--ink); }
+.spec-row .cols code {
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    background: var(--bg-secondary);
+    color: var(--accent-warm);
+    padding: 0.12em 0.45em;
+    border-radius: 3px;
+    display: inline-block;
+    margin: 0.12em 0.2em 0.12em 0;
+    border: 1px solid var(--line);
+}
+.spec-row .desc { font-size: var(--body-size); color: var(--ink-soft); line-height: 1.45; }
+@media (max-height: 650px) {
+    .spec-row { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1.6fr); padding: clamp(0.3rem, 1vh, 0.6rem) 0; }
+}
+@media (max-width: 760px) {
+    .spec-row { grid-template-columns: 1fr; gap: 0.3rem; }
+}
+
+/* ===========================================
+   FINDING CARDS (data-quality slide)
+   =========================================== */
+.finding-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(0.6rem, 2vw, 1.4rem); margin-top: var(--content-gap); }
+.finding-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: clamp(0.7rem, 2vw, 1.4rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.35em;
+}
+.finding-card .stat { font-family: var(--font-display); font-size: var(--stat-size); color: var(--accent-warm); line-height: 1; font-style: italic; }
+.finding-card .stat-label { font-family: var(--font-mono); font-size: var(--small-size); letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; }
+.finding-card p { font-size: var(--body-size); color: var(--ink-soft); line-height: 1.4; }
+.finding-card p strong { color: var(--ink); font-weight: 600; }
+@media (max-width: 760px) { .finding-grid { grid-template-columns: 1fr; } }
+
+/* ===========================================
+   FEATURE CARDS (derived-features slide)
+   =========================================== */
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: clamp(0.5rem, 1.6vw, 1rem); margin-top: var(--content-gap); }
+.feature-card {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: clamp(0.6rem, 1.8vw, 1.1rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+}
+.feature-card.highlight { border-color: var(--accent-warm); box-shadow: 0 0 0 1px rgba(224, 135, 90, 0.25); }
+.feature-card code.formula {
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--accent);
+    background: var(--bg-secondary);
+    padding: 0.18em 0.5em;
+    border-radius: 4px;
+    display: inline-block;
+    width: fit-content;
+}
+.feature-card h3 { font-size: clamp(0.95rem, 1.9vw, 1.25rem); }
+.feature-card p { font-size: var(--small-size); color: var(--ink-soft); line-height: 1.4; }
+
+/* ===========================================
+   IMAGE FRAME — drafting-paper card around matplotlib exports
+   (white-bg charts sit better on warm "paper" than raw navy)
+   =========================================== */
+.chart-frame {
+    background: var(--paper);
+    border-radius: 8px;
+    padding: clamp(0.5rem, 1.6vw, 1rem);
+    box-shadow: 0 18px 50px -12px rgba(0,0,0,0.55);
+    border: 1px solid rgba(13,34,53,0.12);
+    display: inline-block;
+    max-width: 100%;
+}
+.chart-frame img {
+    display: block;
+    max-height: min(40vh, 360px);
+    width: auto;
+    max-width: 100%;
+    border-radius: 3px;
+}
+.chart-frame figcaption {
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: #5a6b76;
+    letter-spacing: 0.05em;
+    margin-top: 0.5em;
+    text-align: center;
+}
+
+/* Two-column layout: text left, chart right (used on slides 6 & 7) */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1rem, 3vw, 2.4rem); align-items: center; }
+.split .chart-frame { justify-self: center; }
+@media (max-width: 880px), (max-height: 620px) {
+    .split { grid-template-columns: 1fr; }
+    .split .chart-frame { justify-self: start; }
+    .split .chart-frame img { max-height: min(30vh, 240px); }
+}
+
+/* Folie 5: feature cards left (wider), distribution chart right */
+.split-feature { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: clamp(0.8rem, 2.4vw, 1.8rem); align-items: start; margin-top: var(--content-gap); }
+.split-feature .feature-grid { grid-template-columns: repeat(2, 1fr); margin-top: 0; }
+.split-feature .chart-frame { align-self: center; }
+.split-feature .chart-frame img { max-height: min(40vh, 320px); }
+
+/* Folie 7: two charts side by side (UMAP left, boxplot right) */
+.dual-chart { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(0.8rem, 2.4vw, 1.8rem); align-items: center; margin-top: var(--content-gap); }
+.dual-chart .chart-frame img { max-height: min(36vh, 290px); }
+.dual-chart .chart-frame figcaption { font-size: clamp(0.6rem, 1.2vw, 0.75rem); }
+
+/* Stat row beneath text (skew before/after, segment counts, etc.) */
+.stat-row { display: flex; flex-wrap: wrap; gap: clamp(0.8rem, 2.4vw, 2rem); margin-top: var(--content-gap); }
+.stat-pill { display: flex; flex-direction: column; gap: 0.15em; }
+.stat-pill .num { font-family: var(--font-display); font-style: italic; font-size: clamp(1.3rem, 3.2vw, 2.1rem); color: var(--ink); }
+.stat-pill .num .arrow { color: var(--accent); font-style: normal; margin: 0 0.15em; }
+.stat-pill .num .after { color: var(--accent-warm); }
+.stat-pill .lbl { font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink-soft); letter-spacing: 0.05em; }
+
+/* Bullet list used on slide 4/closing */
+ul.bullets { list-style: none; display: flex; flex-direction: column; gap: clamp(0.4rem, 1.4vh, 0.8rem); }
+ul.bullets li { font-size: var(--body-size); color: var(--ink-soft); line-height: 1.5; padding-left: 1.5em; position: relative; }
+ul.bullets li::before { content: "—"; position: absolute; left: 0; color: var(--accent); }
+ul.bullets li strong { color: var(--ink); font-weight: 600; }
+
+/* ===========================================
+   TABLE OF CONTENTS SLIDE
+   =========================================== */
+.toc-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(0.6rem, 1.8vw, 1.2rem);
+    margin-top: var(--content-gap);
+}
+.toc-item {
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: clamp(0.7rem, 1.8vw, 1.1rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.4em;
+    cursor: pointer;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+.toc-item:hover { border-color: var(--accent); background: var(--bg-secondary); }
+.toc-item .toc-num {
+    font-family: var(--font-mono);
+    font-size: var(--kicker-size);
+    color: var(--accent);
+    letter-spacing: 0.2em;
+    font-weight: 700;
+}
+.toc-item h3 { font-size: clamp(0.9rem, 1.8vw, 1.15rem); color: var(--ink); font-weight: 500; }
+.toc-item .toc-sub { font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink-soft); line-height: 1.35; }
+.toc-item .toc-page {
+    margin-top: auto;
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--accent-warm);
+    letter-spacing: 0.06em;
+}
+@media (max-width: 760px) { .toc-grid { grid-template-columns: repeat(2, 1fr); } }
+
+/* ===========================================
+   CLOSING SLIDE
+   =========================================== */
+.closing-slide .slide-content { align-items: center; text-align: center; gap: var(--content-gap); }
+.closing-slide .closing-title {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(3rem, 10vw, 7rem);
+    color: var(--ink);
+    line-height: 1;
+}
+.closing-slide .closing-sub {
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(1.4rem, 4vw, 2.6rem);
+    color: var(--accent);
+}
+.closing-divider {
+    width: clamp(60px, 12vw, 120px);
+    height: 1.5px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.closing-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: clamp(0.5rem, 1.8vw, 1.2rem);
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--ink-soft);
+    letter-spacing: 0.07em;
+}
+.closing-meta .pipe { color: var(--accent); opacity: 0.45; }
+
+/* grade decision callout (Folie 06 — Transformation) */
+.grade-note {
+    margin-top: clamp(0.4rem, 1.2vh, 0.75rem);
+    background: var(--bg-secondary);
+    border-left: 2.5px solid var(--accent-warm);
+    border-radius: 0 4px 4px 0;
+    padding: clamp(0.35rem, 1vh, 0.6rem) clamp(0.6rem, 1.4vw, 0.9rem);
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--ink-soft);
+    line-height: 1.4;
+}
+.grade-note strong { color: var(--accent-warm); }
+
+/* CRISP-DM phase badge (Folie 08 — Readiness) */
+.phase-badge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: clamp(0.5rem, 1.5vw, 1.2rem);
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    letter-spacing: 0.1em;
+    margin-bottom: clamp(0.3rem, 0.8vh, 0.5rem);
+}
+.phase-badge .done { color: var(--accent); }
+.phase-badge .arrow { color: var(--ink-soft); }
+.phase-badge .next { color: var(--accent-warm); }
+
+/* ===========================================
+   CLOSING / OUTLOOK SLIDE
+   =========================================== */
+.outlook-banner {
+    margin-top: var(--content-gap);
+    background: var(--bg-secondary);
+    border: 1px solid var(--accent-warm);
+    border-radius: 8px;
+    padding: clamp(0.8rem, 2.2vw, 1.4rem) clamp(1rem, 2.6vw, 1.8rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(0.6rem, 2vw, 1.4rem);
+    align-items: baseline;
+    justify-content: space-between;
+}
+.outlook-banner .big { font-family: var(--font-display); font-style: italic; font-size: var(--h3-size); color: var(--accent-warm); }
+.outlook-banner .small { font-family: var(--font-mono); font-size: var(--small-size); color: var(--ink-soft); letter-spacing: 0.06em; }
+
+/* ===========================================
+   PROGRESS BAR + NAV DOTS + KEYBOARD HINT
+   =========================================== */
+.progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--accent-warm));
+    z-index: 9999;
+    transition: width 0.15s ease-out;
+}
+.nav-dots {
+    position: fixed;
+    right: clamp(0.6rem, 2vw, 1.6rem);
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: clamp(0.5rem, 1.4vh, 0.9rem);
+    z-index: 9000;
+}
+.nav-dot {
+    width: clamp(7px, 1vw, 10px);
+    height: clamp(7px, 1vw, 10px);
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+.nav-dot:hover { transform: scale(1.3); }
+.nav-dot.active { background: var(--accent-warm); border-color: var(--accent-warm); transform: scale(1.25); }
+
+.keyboard-hint {
+    position: fixed;
+    bottom: clamp(0.6rem, 2vh, 1.4rem);
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--font-mono);
+    font-size: var(--small-size);
+    color: var(--ink-soft);
+    letter-spacing: 0.08em;
+    opacity: 0.6;
+    z-index: 9000;
+    display: flex;
+    gap: 0.6em;
+    align-items: center;
+    pointer-events: none;
+}
+.keyboard-hint kbd {
+    border: 1px solid var(--ink-soft);
+    border-radius: 3px;
+    padding: 0.05em 0.4em;
+    font-size: 0.9em;
+}
+@media (max-height: 600px) { .keyboard-hint { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- Scroll progress indicator -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Navigation dots, populated by JS -->
+<nav class="nav-dots" id="navDots" aria-label="Folien-Navigation"></nav>
+
+<!-- Keyboard / scroll hint -->
+<div class="keyboard-hint"><kbd>↑</kbd><kbd>↓</kbd> oder Scrollen / Wischen — <kbd>Leertaste</kbd> weiter</div>
+
+<main>
+
+<!-- ============================================================
+     SLIDE 1 — TITEL
+     ============================================================ -->
+<section class="slide title-slide">
+    <div class="corner-mark tl decorative"></div>
+    <div class="corner-mark br decorative"></div>
+    <div class="slide-content">
+        <!-- Animated blueprint line-drawing of a house, draws itself on load -->
+        <svg class="title-house reveal" viewBox="0 0 200 170" aria-hidden="true">
+            <path d="M 20 90 L 100 30 L 180 90 M 35 80 L 35 150 L 165 150 L 165 80
+                     M 85 150 L 85 105 L 115 105 L 115 150
+                     M 55 100 L 75 100 L 75 120 L 55 120 Z
+                     M 125 100 L 145 100 L 145 120 L 125 120 Z" />
+        </svg>
+        <p class="eyebrow reveal">CRISP-DM · Phase 3 — Data Preparation</p>
+        <h1 class="reveal">King County Housing<br><span class="accent-word">Data Preparation</span></h1>
+        <p class="title-tagline reveal">„Den Datensatz so aufbereiten, dass er drei Hypothesen tragen kann.“</p>
+        <div class="title-meta reveal">
+            <span>Norman, Akash, Elias &amp; Philipp</span>
+            <span class="pipe">/</span>
+            <span>Gruppenabnahme · 16.06.26</span>
+            <span class="pipe">/</span>
+            <span>21.436 Zeilen → 33 Spalten</span>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 2 — INHALTSVERZEICHNIS
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class="slide-kicker decorative">Folie 02 — Übersicht</p>
+    <p class="slide-index decorative"><span>02</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Inhaltsverzeichnis</h2>
+        <div class="toc-grid stagger">
+            <div class="toc-item" onclick="document.querySelectorAll('.slide')[2].scrollIntoView({behavior:'smooth'})">
+                <span class="toc-num">01</span>
+                <h3>Hypothesen-Mapping</h3>
+                <span class="toc-sub">H1/H2/H3 → benötigte Spalten &amp; Aufbereitungsziel</span>
+                <span class="toc-page">→ Folie 03</span>
+            </div>
+            <div class="toc-item" onclick="document.querySelectorAll('.slide')[3].scrollIntoView({behavior:'smooth'})">
+                <span class="toc-num">02</span>
+                <h3>Datenqualität</h3>
+                <span class="toc-sub">Ausreißer, Mehrfachverkäufe, Platzhalterwerte</span>
+                <span class="toc-page">→ Folie 04</span>
+            </div>
+            <div class="toc-item" onclick="document.querySelectorAll('.slide')[4].scrollIntoView({behavior:'smooth'})">
+                <span class="toc-num">03</span>
+                <h3>Abgeleitete Merkmale</h3>
+                <span class="toc-sub">7 neue Spalten: house_age, price_per_sqft, price_segment …</span>
+                <span class="toc-page">→ Folie 05</span>
+            </div>
+            <div class="toc-item" onclick="document.querySelectorAll('.slide')[10].scrollIntoView({behavior:'smooth'})">
+                <span class="toc-num">04</span>
+                <h3>Transformation</h3>
+                <span class="toc-sub">Log-Transformation + Standardisierung (Z-Transformation)</span>
+                <span class="toc-page">→ Folie 11</span>
+            </div>
+            <div class="toc-item" onclick="document.querySelectorAll('.slide')[13].scrollIntoView({behavior:'smooth'})">
+                <span class="toc-num">05</span>
+                <h3>Re-EDA</h3>
+                <span class="toc-sub">Korrelationen, UMAP &amp; t-SNE nach Transformation</span>
+                <span class="toc-page">→ Folie 14</span>
+            </div>
+            <div class="toc-item" onclick="document.querySelectorAll('.slide')[14].scrollIntoView({behavior:'smooth'})">
+                <span class="toc-num">06</span>
+                <h3>Readiness-Check</h3>
+                <span class="toc-sub">Datensatz bereit für den Modeling-Meilenstein</span>
+                <span class="toc-page">→ Folie 15</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 3 — HYPOTHESEN-RECAP & MAPPING
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class="slide-kicker decorative">Folie 03 — Fahrplan</p>
+    <p class="slide-index decorative"><span>03</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Drei Hypothesen bestimmen, <span class="hl">was</span> wir vorbereiten</h2>
+        <p class="lede reveal">Die Hypothesen werden in M3 noch nicht getestet — sie sind Leitplanken: Sie legen fest, welche Spalten in welcher Form bereitstehen müssen, bevor der Modeling-Meilenstein am 07.07.26 beginnt.</p>
+        <div class="spec-table reveal">
+            <div class="spec-row">
+                <div class="tag">H1 — Preissegmentierung</div>
+                <div class="cols"><code>price</code></div>
+                <div class="desc">Verteilung „segmentierbar“ machen → Ausreißer bewusst behandeln, Rechtsschiefe per Log-Transformation auflösen.</div>
+            </div>
+            <div class="spec-row">
+                <div class="tag">H2 — Wohnfläche als Indikator</div>
+                <div class="cols"><code>sqft_living</code><code>price</code><code>grade</code></div>
+                <div class="desc">Alle drei vergleichbar skalieren (Standardisierung), Korrelationen nach der Transformation neu prüfen.</div>
+            </div>
+            <div class="spec-row">
+                <div class="tag">H3 — Bauqualität (Grade)</div>
+                <div class="cols"><code>grade</code><code>sqft_living</code><code>price</code></div>
+                <div class="desc"><code>grade</code> korrekt als Ordinalskala behandeln, „Luxus“-Segment operationalisierbar machen.</div>
+            </div>
+        </div>
+        <div class="outlook-banner reveal">
+            <span class="big">Alle 33 Spalten bleiben erhalten</span>
+            <span class="small">→ Fokus der Weiterverarbeitung: price · sqft_living · grade — die für H1-H3 zentralen Merkmale</span>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 4 — DATENQUALITÄT
+     ============================================================ -->
+<section class="slide content-slide">
+    <p class="slide-kicker decorative">Folie 04 — Bestandsaufnahme</p>
+    <p class="slide-index decorative"><span>04</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Datenqualität: was wir <span class="hl">gefunden</span> haben</h2>
+        <p class="lede reveal">21.613 Zeilen, 21 Spalten — geprüft auf vier Auffälligkeiten, bevor wir irgendetwas verändern.</p>
+        <div class="finding-grid stagger">
+            <div class="finding-card">
+                <span class="stat">33</span>
+                <span class="stat-label">bedrooms-Ausreißer</span>
+                <p>Ein Haus mit angeblich <strong>33 Schlafzimmern</strong> auf nur 1.620 sqft — sonst liegt das Maximum bei 11. Sieht nach Tippfehler aus (vermutlich „3“).</p>
+            </div>
+            <div class="finding-card">
+                <span class="stat">177</span>
+                <span class="stat-label">Mehrfachverkäufe</span>
+                <p>177 von 21.613 <code style="font-family:var(--font-mono);font-size:var(--small-size);color:var(--accent-warm);">id</code>s kommen mehrfach vor — Häuser, die zweimal verkauft wurden. Laut Vorlesung ausdrücklich <strong>keine Duplikate</strong>. → Entscheidung: nur <strong>letzten Verkauf</strong> je Haus behalten (21.613 → 21.436 Zeilen).</p>
+            </div>
+            <div class="finding-card">
+                <span class="stat">96 %</span>
+                <span class="stat-label">yr_renovated = 0</span>
+                <p>Bei 96&nbsp;% aller Objekte steht <code style="font-family:var(--font-mono);font-size:var(--small-size);color:var(--accent-warm);">yr_renovated&nbsp;=&nbsp;0</code> — kein Baujahr „0“, sondern ein <strong>Platzhalter</strong> für „nicht renoviert“.</p>
+            </div>
+            <div class="finding-card">
+                <span class="stat">0</span>
+                <span class="stat-label">fehlende Werte / Duplikate</span>
+                <p>Keine NAs, keine vollständig identischen Zeilen — der Datensatz ist in dieser Hinsicht bereits <strong>sauber</strong>.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 5 — ABGELEITETE MERKMALE
+     ============================================================ -->
+<!-- ============================================================
+     SLIDE 5 — FEATURE ENGINEERING: HAUSALTER
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class=”slide-kicker decorative”>Folie 05 — Feature Engineering · 1 / 6</p>
+    <p class=”slide-index decorative”><span>05</span> / 16</p>
+    <div class=”slide-content”>
+        <h2 class=”reveal”>Merkmal 1: <span class=”hl”>Hausalter</span></h2>
+        <div class=”split”>
+            <div class=”stagger”>
+                <div class=”feature-card reveal” style=”max-width:480px;”>
+                    <code class=”formula”>house_age = sale_year − yr_built</code>
+                    <h3>Hausalter</h3>
+                    <p>Ersetzt das absolute Baujahr durch eine zeitnahe, metrische Größe. Ein Algorithmus kann mit „Alter zum Verkaufszeitpunkt” direkt rechnen — mit einer Jahreszahl wie 1985 nicht.</p>
+                    <p style=”margin-top:0.4em;”><span class=”mono-accent”>[H2 — Wohnfläche als Wertindikator]</span> &nbsp; <span class=”mono-accent”>[H3 — Bauqualität]</span></p>
+                </div>
+            </div>
+            <figure class=”chart-frame reveal”>
+                <img src=”images/feat_house_age.png” alt=”Histogramm house_age — Verteilung des Hausalters in Jahren” />
+                <figcaption>house_age — Verteilung (Jahre zum Verkaufszeitpunkt)</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 6 — FEATURE ENGINEERING: RENOVIERUNGS-FLAG
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class=”slide-kicker decorative”>Folie 06 — Feature Engineering · 2 / 6</p>
+    <p class=”slide-index decorative”><span>06</span> / 16</p>
+    <div class=”slide-content”>
+        <h2 class=”reveal”>Merkmal 2: <span class=”hl”>Renovierungs-Flag</span></h2>
+        <div class=”split”>
+            <div class=”stagger”>
+                <div class=”feature-card reveal” style=”max-width:480px;”>
+                    <code class=”formula”>was_renovated = (yr_renovated &gt; 0)</code>
+                    <h3>Renovierungs-Flag</h3>
+                    <p>Der Rohwert <code style=”font-family:var(--font-mono);”>yr_renovated</code> enthält den Platzhalterwert <code style=”font-family:var(--font-mono);”>0</code> für nicht renovierte Häuser — kein sinnvolles Jahr. Ein binäres Flag (0/1) macht den Sachverhalt explizit.</p>
+                    <p style=”margin-top:0.4em;”><span class=”mono-accent”>[Datenqualität — Platzhalterwert-Behandlung]</span></p>
+                </div>
+            </div>
+            <figure class=”chart-frame reveal”>
+                <img src=”images/feat_was_renovated.png” alt=”Balkendiagramm was_renovated — Anteil renovierter vs. nicht renovierter Häuser” />
+                <figcaption>was_renovated — Häufigkeit (0 = nein, 1 = ja)</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 7 — FEATURE ENGINEERING: PREIS PRO QUADRATFUSS
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class=”slide-kicker decorative”>Folie 07 — Feature Engineering · 3 / 6</p>
+    <p class=”slide-index decorative”><span>07</span> / 16</p>
+    <div class=”slide-content”>
+        <h2 class=”reveal”>Merkmal 3: <span class=”hl”>Preis pro Quadratfuß</span></h2>
+        <div class=”split”>
+            <div class=”stagger”>
+                <div class=”feature-card highlight reveal” style=”max-width:480px;”>
+                    <code class=”formula”>price_per_sqft = price / sqft_living</code>
+                    <h3>Preis pro Quadratfuß</h3>
+                    <p>Quotient aus zwei Merkmalen — macht Häuser unterschiedlicher Größe vergleichbar. Skew <strong style=”color:var(--accent-warm);”>1.25</strong>: moderat rechtsschief, Kandidat für Log-Transformation.</p>
+                    <p style=”margin-top:0.4em;”><span class=”mono-accent”>[H1 — Preissegmentierung]</span> &nbsp; <span class=”mono-accent”>[H2 — Wohnfläche]</span></p>
+                </div>
+            </div>
+            <figure class=”chart-frame reveal”>
+                <img src=”images/feat_price_per_sqft.png” alt=”Histogramm price_per_sqft — Verteilung des Preises pro Quadratfuß” />
+                <figcaption>price_per_sqft — Verteilung ($/sqft, rechtsschief)</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 8 — FEATURE ENGINEERING: VERKAUFSZEITPUNKT
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class=”slide-kicker decorative”>Folie 08 — Feature Engineering · 4 / 6</p>
+    <p class=”slide-index decorative”><span>08</span> / 16</p>
+    <div class=”slide-content”>
+        <h2 class=”reveal”>Merkmal 4: <span class=”hl”>Verkaufszeitpunkt</span> <small style=”font-size:0.55em;color:var(--accent);font-weight:400;font-style:normal;”>(= 3 Spalten)</small></h2>
+        <div class=”split”>
+            <div class=”stagger”>
+                <div class=”feature-card reveal” style=”max-width:480px;”>
+                    <code class=”formula”>sale_year · sale_month · sale_season</code>
+                    <h3>Verkaufszeitpunkt</h3>
+                    <p>Aus dem Verkaufsdatum werden drei Spalten extrahiert, um Saisonalität sichtbar zu machen.</p>
+                    <p style=”margin-top:0.5em;color:var(--ink);”>Frühling am stärksten <code style=”font-family:var(--font-mono);color:var(--accent);”>6.499</code> — Winter am schwächsten <code style=”font-family:var(--font-mono);color:var(--accent);”>3.679</code></p>
+                    <p style=”margin-top:0.4em;”><span class=”mono-accent”>[explorativ]</span></p>
+                </div>
+            </div>
+            <figure class=”chart-frame reveal”>
+                <img src=”images/feat_sale_time.png” alt=”Drei Balkendiagramme: sale_year, sale_month, sale_season” />
+                <figcaption>sale_year · sale_month · sale_season — Häufigkeiten</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 9 — FEATURE ENGINEERING: PREISSEGMENT
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class=”slide-kicker decorative”>Folie 09 — Feature Engineering · 5 / 6</p>
+    <p class=”slide-index decorative”><span>09</span> / 16</p>
+    <div class=”slide-content”>
+        <h2 class=”reveal”>Merkmal 5: <span class=”hl”>Preissegment</span></h2>
+        <div class=”split”>
+            <div class=”stagger”>
+                <div class=”feature-card highlight reveal” style=”max-width:480px;”>
+                    <code class=”formula”>price_segment ∈ {budget · mid · premium · luxury}</code>
+                    <h3>Preissegment</h3>
+                    <p>Preis-Quartile teilen den Datensatz in vier gleich große Gruppen — je ≈ 5.360 Häuser. Macht H1 direkt testbar: Gibt es systematische Unterschiede in Wohnfläche und Bauqualität zwischen den Segmenten?</p>
+                    <p style=”margin-top:0.4em;”><span class=”mono-accent”>[H1 — Preissegmentierung]</span> &nbsp; <span class=”mono-accent”>[H2 — Wohnfläche]</span></p>
+                </div>
+            </div>
+            <figure class=”chart-frame reveal”>
+                <img src=”images/feat_price_segment.png” alt=”Balkendiagramm price_segment — Häufigkeit der vier Preissegmente” />
+                <figcaption>price_segment — Quartile (budget → mid → premium → luxury)</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 10 — FEATURE ENGINEERING: POSTLEITZAHL (AUSBLICK)
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class=”slide-kicker decorative”>Folie 10 — Feature Engineering · 6 / 6</p>
+    <p class=”slide-index decorative”><span>10</span> / 16</p>
+    <div class=”slide-content”>
+        <h2 class=”reveal”>Merkmal 6: <span class=”hl”>Postleitzahl</span> — Ausblick</h2>
+        <div class=”split”>
+            <div class=”stagger”>
+                <div class=”feature-card reveal” style=”max-width:480px;”>
+                    <code class=”formula”>zipcode → Referential Attribute</code>
+                    <h3>Postleitzahl (nicht umgesetzt)</h3>
+                    <p>King County enthält 70 verschiedene Postleitzahlen. Eine direkte Kodierung würde 70 Dummy-Variablen erzeugen — zu viel Rauschen.</p>
+                    <p style=”margin-top:0.5em;”>Mögliche Anreicherung: Postleitzahl → Medianeinkommen / Schulbezirk / Infrastruktur-Score via externem Datensatz. Bewusst zurückgestellt auf den Modeling-Meilenstein.</p>
+                    <p style=”margin-top:0.4em;”><span class=”mono-accent”>[Ausblick — Modeling-Meilenstein 07.07.26]</span></p>
+                </div>
+            </div>
+            <div class=”reveal” style=”display:flex;align-items:center;justify-content:center;opacity:0.35;font-size:clamp(4rem,12vw,8rem);color:var(--accent);”>
+                📍
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 6 — TRANSFORMATION: VORHER/NACHHER
+     ============================================================ -->
+<section class="slide content-slide">
+    <p class="slide-kicker decorative">Folie 11 — Transformation · Übersicht</p>
+    <p class="slide-index decorative"><span>11</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Schiefe auflösen, Maßstäbe <span class="hl">angleichen</span></h2>
+        <div class="split">
+            <div>
+                <p class="lede reveal" style="margin-bottom: 0;">Log-Transformation macht <code style="font-family:var(--font-mono);color:var(--accent-warm);">price</code> &amp; <code style="font-family:var(--font-mono);color:var(--accent-warm);">sqft_living</code> annähernd normalverteilt — Voraussetzung für aussagekräftige Korrelationen:</p>
+                <div class="stat-row reveal">
+                    <div class="stat-pill">
+                        <span class="num">4.04 <span class="arrow">→</span> <span class="after">0.45</span></span>
+                        <span class="lbl">Skew price</span>
+                    </div>
+                    <div class="stat-pill">
+                        <span class="num">1.47 <span class="arrow">→</span> <span class="after">−0.04</span></span>
+                        <span class="lbl">Skew sqft_living</span>
+                    </div>
+                </div>
+                <p class="lede reveal" style="margin-top: clamp(0.6rem, 2vh, 1.2rem);">Anschließend <em class="term">standardisiert</em> (Z-Transformation) auf <code style="font-family:var(--font-mono);font-size:var(--small-size);">log_sqft_living, grade, log_price</code> — sonst würde das Merkmal mit dem größten Wertebereich ein Modell dominieren.</p>
+                <div class="grade-note reveal"><strong>grade</strong>: formale Ordinalskala (Stufen 1–13), hier wie eine numerische Variable behandelt — bei 13 Stufen Standardvorgehen. Entscheidung bewusst so dokumentiert.</div>
+            </div>
+            <figure class="chart-frame reveal">
+                <img src="images/korrelation_vorher_nachher.png" alt="Korrelationsmatrizen von price, sqft_living und grade vor und nach der Log-Transformation" />
+                <figcaption>Korrelation vorher (price/sqft_living/grade) vs. nachher (log_price/log_sqft_living/grade)</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 12 — TRANSFORMATION DETAIL: HAUSALTER VOR/NACH
+     ============================================================ -->
+<section class="slide content-slide">
+    <p class="slide-kicker decorative">Folie 12 — Transformation · Hausalter</p>
+    <p class="slide-index decorative"><span>12</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Hausalter: Verteilung vor und nach <span class="hl">Log-Transformation</span></h2>
+        <div class="dual-chart">
+            <figure class="chart-frame reveal">
+                <img src="images/feat_house_age.png" alt="Histogramm house_age — Rohverteilung vor Log-Transformation" />
+                <figcaption>Vorher — house_age (raw) · rechtsschief</figcaption>
+            </figure>
+            <figure class="chart-frame reveal">
+                <img src="images/transform_house_age_log.png" alt="Histogramm log10(house_age) — Verteilung nach Log-Transformation" />
+                <figcaption>Nachher — log₁₀(house_age) · Schiefe reduziert</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 13 — TRANSFORMATION DETAIL: PREIS PRO QUADRATFUSS VOR/NACH
+     ============================================================ -->
+<section class="slide content-slide">
+    <p class="slide-kicker decorative">Folie 13 — Transformation · Preis/Quadratfuß</p>
+    <p class="slide-index decorative"><span>13</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Preis/Quadratfuß: Verteilung vor und nach <span class="hl">Log-Transformation</span></h2>
+        <div class="dual-chart">
+            <figure class="chart-frame reveal">
+                <img src="images/feat_price_per_sqft.png" alt="Histogramm price_per_sqft — Rohverteilung vor Log-Transformation" />
+                <figcaption>Vorher — price_per_sqft (raw) · Skew 1.25</figcaption>
+            </figure>
+            <figure class="chart-frame reveal">
+                <img src="images/transform_price_per_sqft_log.png" alt="Histogramm log10(price_per_sqft) — Verteilung nach Log-Transformation" />
+                <figcaption>Nachher — log₁₀(price_per_sqft) · Schiefe reduziert</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 7 — RE-EDA: WAS SICH ZEIGT
+     ============================================================ -->
+<section class="slide content-slide grid-fine">
+    <p class="slide-kicker decorative">Folie 14 — Re-EDA</p>
+    <p class="slide-index decorative"><span>14</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Re-EDA: räumliche <span class="hl">Struktur</span> der Preissegmente</h2>
+        <p class="lede reveal" style="margin-bottom: 0;"><strong style="color:var(--ink);">UMAP</strong> — räumliche Trennbarkeit auf drei Dimensionen (log_price_z · log_sqft_living_z · grade_z), ohne vorgegebene Grenzen. &nbsp;<strong style="color:var(--ink);">t-SNE</strong> — lokale Cluster-Struktur, n=6.000, bestätigt UMAP-Befund.</p>
+        <div class="dual-chart">
+            <figure class="chart-frame reveal">
+                <img src="images/umap_preissegmente.png" alt="UMAP-Projektion der Häuser nach log_price_z, log_sqft_living_z und grade_z, eingefärbt nach Preissegment" />
+                <figcaption>UMAP — räumliche Struktur · eingefärbt nach price_segment</figcaption>
+            </figure>
+            <figure class="chart-frame reveal">
+                <img src="images/tsne_preissegmente.png" alt="t-SNE-Projektion der Häuser nach log_price_z, log_sqft_living_z und grade_z, eingefärbt nach Preissegment (n=6.000)" />
+                <figcaption>t-SNE — lokale Cluster-Struktur · n=6.000 · bestätigt UMAP-Befund</figcaption>
+            </figure>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 8 — READINESS-CHECK & AUSBLICK
+     ============================================================ -->
+<section class="slide content-slide">
+    <p class="slide-kicker decorative">Folie 15 — Readiness-Check</p>
+    <p class="slide-index decorative"><span>15</span> / 16</p>
+    <div class="slide-content">
+        <h2 class="reveal">Bereit für den <span class="hl">Modeling-Meilenstein</span></h2>
+        <div class="phase-badge reveal">
+            <span class="done">✓ CRISP-DM Phase 3 — Data Preparation abgeschlossen</span>
+            <span class="arrow">→</span>
+            <span class="next">Phase 4 — Modeling · 07.07.26</span>
+        </div>
+        <div class="spec-table reveal">
+            <div class="spec-row">
+                <div class="tag">H1 — Preissegmentierung</div>
+                <div class="cols"><code>price_segment</code><code>log_price</code></div>
+                <div class="desc">Clustering / Klassifikation auf Basis der Preissegmente.</div>
+            </div>
+            <div class="spec-row">
+                <div class="tag">H2 — Wohnfläche als Indikator</div>
+                <div class="cols"><code>log_sqft_living_z</code><code>grade_z</code><code>log_price_z</code></div>
+                <div class="desc">Korrelations- &amp; Regressionsanalyse auf standardisierten Merkmalen.</div>
+            </div>
+            <div class="spec-row">
+                <div class="tag">H3 — Bauqualität (Grade)</div>
+                <div class="cols"><code>grade</code><code>log_sqft_living</code><code>price_segment</code></div>
+                <div class="desc">Klassifikation des Luxussegments.</div>
+            </div>
+        </div>
+        <div class="outlook-banner reveal">
+            <span class="big">21.436 Zeilen · 33 Spalten · exportiert</span>
+            <span class="small">→ kc_house_data_prepared.csv — Ausblick: Modeling-Meilenstein 07.07.26</span>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================================
+     SLIDE 9 — SCHLUSSFOLIE
+     ============================================================ -->
+<section class="slide closing-slide">
+    <div class="corner-mark tl decorative"></div>
+    <div class="corner-mark br decorative"></div>
+    <p class="slide-kicker decorative">Folie 16 — Abschluss</p>
+    <p class="slide-index decorative"><span>16</span> / 16</p>
+    <div class="slide-content">
+        <div class="closing-divider reveal"></div>
+        <p class="closing-title reveal">Danke.</p>
+        <p class="closing-sub reveal">Fragen?</p>
+        <div class="closing-divider reveal"></div>
+        <div class="closing-meta reveal">
+            <span>Norman, Akash, Elias &amp; Philipp</span>
+            <span class="pipe">/</span>
+            <span>DDM · TH Köln · SS 26</span>
+            <span class="pipe">/</span>
+            <span>21.436 Zeilen · 33 Spalten · 7 neue Merkmale</span>
+            <span class="pipe">/</span>
+            <span>kc_house_data_prepared.csv</span>
+        </div>
+    </div>
+</section>
+
+</main>
+
+<script>
+/* ===========================================
+   SLIDE PRESENTATION CONTROLLER
+   Handles scroll-snap navigation, reveal animations,
+   progress bar and nav dots. No external dependencies.
+   =========================================== */
+class SlidePresentation {
+    constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.currentSlide = 0;
+        this.navDotsContainer = document.getElementById('navDots');
+        this.progressBar = document.getElementById('progressBar');
+
+        this.setupIntersectionObserver();
+        this.setupKeyboardNav();
+        this.setupTouchNav();
+        this.setupProgressBar();
+        this.setupNavDots();
+    }
+
+    /* Reveal slide content as it scrolls into view */
+    setupIntersectionObserver() {
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
+                    entry.target.classList.add('visible');
+                    this.currentSlide = this.slides.indexOf(entry.target);
+                    this.updateNavDots();
+                }
+            });
+        }, { threshold: [0.5] });
+
+        this.slides.forEach(slide => observer.observe(slide));
+        // Reveal the first slide immediately (it's visible on load)
+        this.slides[0].classList.add('visible');
+    }
+
+    /* Arrow keys / Space / Page Up&Down move between slides */
+    setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+            if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+                e.preventDefault();
+                this.goToSlide(this.currentSlide + 1);
+            } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
+                e.preventDefault();
+                this.goToSlide(this.currentSlide - 1);
+            } else if (e.key === 'Home') {
+                e.preventDefault();
+                this.goToSlide(0);
+            } else if (e.key === 'End') {
+                e.preventDefault();
+                this.goToSlide(this.slides.length - 1);
+            }
+        });
+    }
+
+    /* Swipe up/down on touch devices */
+    setupTouchNav() {
+        let touchStartY = 0;
+        document.addEventListener('touchstart', (e) => { touchStartY = e.touches[0].clientY; }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            const delta = touchStartY - e.changedTouches[0].clientY;
+            if (Math.abs(delta) > 50) {
+                this.goToSlide(this.currentSlide + (delta > 0 ? 1 : -1));
+            }
+        }, { passive: true });
+    }
+
+    goToSlide(index) {
+        const target = Math.max(0, Math.min(this.slides.length - 1, index));
+        this.slides[target].scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* Thin progress line at the very top, fills as you scroll */
+    setupProgressBar() {
+        const update = () => {
+            const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+            const ratio = scrollable > 0 ? (window.scrollY / scrollable) : 0;
+            this.progressBar.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
+        };
+        window.addEventListener('scroll', update, { passive: true });
+        update();
+    }
+
+    /* Right-edge dots — one per slide, click to jump */
+    setupNavDots() {
+        // Clear first: prevents duplicate dots if this file is re-opened
+        // after being saved with dots already rendered into the DOM.
+        this.navDotsContainer.innerHTML = '';
+        this.slides.forEach((_, i) => {
+            const dot = document.createElement('button');
+            dot.className = 'nav-dot' + (i === 0 ? ' active' : '');
+            dot.setAttribute('aria-label', `Zu Folie ${i + 1} springen`);
+            dot.addEventListener('click', () => this.goToSlide(i));
+            this.navDotsContainer.appendChild(dot);
+        });
+        this.dots = Array.from(this.navDotsContainer.children);
+    }
+
+    updateNavDots() {
+        if (!this.dots) return;
+        this.dots.forEach((dot, i) => dot.classList.toggle('active', i === this.currentSlide));
+    }
+}
+
+new SlidePresentation();
+</script>
+</body>
+</html>
